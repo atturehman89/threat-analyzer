@@ -112,7 +112,7 @@ class TestUploadsAndCleanup(unittest.TestCase):
         self.assertEqual(r_png.status_code, 200)
         self.assertEqual(r_png.get_json()["source_type"], "image_ocr")
 
-        # .mp3 Role 3 pending
+        # .mp3 Role 3 connected
         r_mp3 = self.client.post(
             "/analyze",
             data={"file": (io.BytesIO(b"ID3"), "voice.mp3")},
@@ -120,6 +120,24 @@ class TestUploadsAndCleanup(unittest.TestCase):
         )
         self.assertEqual(r_mp3.status_code, 200)
         self.assertEqual(r_mp3.get_json()["source_type"], "audio_transcript")
+
+        # .eml Role 3 email parsing
+        eml_bytes = (
+            b"From: scam@example.xyz\r\n"
+            b"Subject: URGENT: Update KYC\r\n"
+            b"Content-Type: text/plain\r\n\r\n"
+            b"Your bank account will be blocked. Click http://bit.ly/kyc-now\r\n"
+        )
+        r_eml = self.client.post(
+            "/analyze",
+            data={"file": (io.BytesIO(eml_bytes), "alert.eml")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(r_eml.status_code, 200)
+        eml_json = r_eml.get_json()
+        self.assertEqual(eml_json["source_type"], "email")
+        self.assertEqual(eml_json["classification"]["threat_category"], "phishing")
+        self.assertTrue(eml_json["raw_evidence"]["metadata"].get("role3_connected"))
 
         # .exe rejected
         r_exe = self.client.post(

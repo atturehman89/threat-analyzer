@@ -27,9 +27,9 @@ A safety-first, multilingual communication threat analyzer that inspects suspici
         │
         ▼
 [ Pipeline Orchestrator (pipeline.py) ]
-   ├──► services/extractor_service.py     (Safe text/file handling + plug-in point for OCR/Audio)
-   ├──► services/url_anomaly_service.py   ──► module_a_signals/ (URL & anomaly checks)
-   └──► services/classifier_service.py    ──► module_a_nlp/     (Multilingual 10-class NLP + Explainer)
+   ├──► services/extractor_service.py     ──► module_a_extractor/ (Role 3: OCR, Audio, .eml & Chat)
+   ├──► services/url_anomaly_service.py   ──► module_a_signals/   (Role 5: URL & anomaly checks)
+   └──► services/classifier_service.py    ──► module_a_nlp/       (Role 2: Multilingual 10-class AI)
         │
         ▼
 [ schemas.build_response() ]  ──► Standardized JSON + P0 Safety Guardrails
@@ -42,6 +42,7 @@ A safety-first, multilingual communication threat analyzer that inspects suspici
 |---|---|
 | `module_a_backend/` | Flask API server, central `config.py`, `schemas.py`, `pipeline.py`, service adapters, and API tests |
 | `module_a_nlp/` | Multilingual threat classifier (hybrid `mDeBERTa` + fast pure-Python rule fallback), preprocessor, and explainer |
+| `module_a_extractor/` | Screenshot OCR, audio WAV/speech inspection, `.eml` email & WhatsApp chat parser, and safe attachment checks |
 | `module_a_signals/` | Heuristic URL checker, repeated/burst anomaly detector, and 20-case adversarial suite |
 | `module_a_frontend/` | Zero-build HTML/CSS/JS web app with Senior Mode & Cyber Mode toggle |
 
@@ -104,6 +105,10 @@ python -m unittest tests/test_api.py -v
 # URL & anomaly signal tests
 cd ../module_a_signals
 python -m unittest tests/test_signals.py -v
+
+# Extractor (OCR, audio, .eml & chat parser) tests
+cd ../module_a_extractor
+python -m unittest tests/test_extractor.py -v
 ```
 
 ---

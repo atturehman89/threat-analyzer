@@ -1,0 +1,6 @@
+# Role 3 uses Python standard library (email, wave, struct, re, os) by default.
+# Optional engines for real local image OCR and speech-to-text:
+# pillow>=10.0.0
+# pytesseract>=0.3.10
+# faster-whisper>=1.0.0
+pytest>=7.0.0
