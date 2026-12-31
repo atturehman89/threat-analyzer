@@ -1,268 +1,128 @@
 ﻿"""
-schemas.py - builds and validates the one standard JSON response.
+pipeline.py - Orchestrator for Module A analysis pipeline.
 
-Every API reply (text, file, batch item, even errors) is made by
-build_response(), so the frontend always sees the exact same keys.
+Runs the three service adapters in order:
+  1. extractor_service    (Role 3 plug-in point; safe pass-through for now)
+  2. url_anomaly_service  (Role 5: module_a_signals)
+  3. classifier_service   (Role 2: module_a_nlp)
 
-Response shape:
-{
-  "incident_id": "uuid",
-  "timestamp": "2026-12-11T10:30:00+00:00",
-  "source_type": "sms",
-  "raw_evidence":        { original_text, extracted_text, extracted_urls, metadata },
-  "classification":      { threat_category, confidence_score, severity_code,
-                           severity_level, explanation, recommended_response },
-  "supporting_evidence": { matched_keywords, url_flags, anomaly_flags },
-  "guardrails":          { is_verified_real_world, critical_alert, disclaimers },
-  "error": null
-}
+Always returns a standardized JSON dict created by schemas.build_response().
+Wrapped in try...except so a helper crash never causes a 500 server crash.
 """
 
-import uuid
-from datetime import datetime, timezone
-
 import config
-
-# ---------------------------------------------------------------
-# Default advice per category (used if the classifier gives none)
-# ---------------------------------------------------------------
-DEFAULT_RECOMMENDATIONS = {
-    "bomb_threats": (
-        "Treat as a real emergency. Do not ignore it. Move away from the "
-        "area if you are in danger and call 112 immediately."
-    ),
-    "death_threats": (
-        "Treat as serious. Keep the evidence (do not delete), do not reply "
-        "to the sender, and report to police on 112."
-    ),
-    "extortion": (
-        "Do not pay or reply. Save screenshots and report to the cyber "
-        "crime helpline 1930 or cybercrime.gov.in."
-    ),
-    "phishing": (
-        "Do not click links or share OTP, PIN or passwords. Verify with "
-        "the official website or app of the organisation."
-    ),
-    "financial_fraud": (
-        "Do not send money or share UPI PIN/OTP. If money was lost, call "
-        "1930 immediately and report at cybercrime.gov.in."
-    ),
-    "malware": (
-        "Do not open the attachment or install the app. Delete it and "
-        "run a security scan on your device."
-    ),
-    "harassment": (
-        "Block the sender, keep screenshots as evidence and report to "
-        "the platform or cyber cell."
-    ),
-    "hoax_misinformation": (
-        "Do not forward it. Check the claim with trusted news sources or "
-        "official fact-checkers before sharing."
-    ),
-    "account_compromise": (
-        "Change your password now, enable two-factor login and check "
-        "recent account activity."
-    ),
-    "unknown_threat": (
-        "Could not be classified. Treat with caution, do not click links "
-        "or share personal details, and verify the source."
-    ),
-}
+import schemas
+from services import classifier_service, extractor_service, url_anomaly_service
 
 
-# ---------------------------------------------------------------
-# Small helpers that keep values clean and safe
-# ---------------------------------------------------------------
-def _clean_text(value):
-    """Always return a string (never None)."""
-    if value is None:
-        return ""
-    return value if isinstance(value, str) else str(value)
+def run_analysis_pipeline(text="", file=None, source_type=None, metadata=None):
+    """
+    Execute the full analysis pipeline for a single message or upload.
+    """
+    safe_metadata = dict(metadata) if isinstance(metadata, dict) else {}
 
-
-def _clean_list(value):
-    """Always return a list (never None, never a single string)."""
-    if value is None:
-        return []
-    if isinstance(value, (list, tuple, set)):
-        return list(value)
-    return [value]
-
-
-def _clean_dict(value):
-    """Always return a dict (never None)."""
-    return dict(value) if isinstance(value, dict) else {}
-
-
-def _clean_confidence(value):
-    """Confidence is a float between 0.0 and 1.0 (bad input -> 0.0)."""
     try:
-        score = float(value)
-    except (TypeError, ValueError):
-        return 0.0
-    if score != score:  # NaN check
-        return 0.0
-    return round(max(0.0, min(1.0, score)), 4)
+        # 1. Extract content & metadata (Role 3 plug-in point)
+        extracted = extractor_service.extract_content(
+            text=text,
+            file=file,
+            source_type=source_type,
+            metadata=safe_metadata,
+        )
+        resolved_source = extracted["source_type"]
+        original_text = extracted["original_text"]
+        clean_text = extracted["extracted_text"]
+        merged_metadata = extracted["metadata"]
+        extraction_notes = extracted.get("extraction_notes", [])
+        if extraction_notes:
+            merged_metadata["extraction_notes"] = extraction_notes
 
+        # 2. Check URLs & repeated/burst patterns (Role 5)
+        sender_id = merged_metadata.get("sender_id")
+        signals = url_anomaly_service.check_urls_and_anomalies(
+            clean_text, sender_id=sender_id
+        )
+        extracted_urls = signals["extracted_urls"]
+        url_flags = signals["url_flags"]
+        anomaly_flags = signals["anomaly_flags"]
+        merged_metadata["url_risk_level"] = signals["url_risk_level"]
+        merged_metadata["role5_connected"] = signals["role5_connected"]
 
-def _clean_category(value):
-    """Only the 10 allowed categories are accepted."""
-    return value if value in config.THREAT_CATEGORIES else config.DEFAULT_CATEGORY
+        # 3. Classify threat & generate explanation (Role 2)
+        if clean_text:
+            classification = classifier_service.classify_threat(
+                clean_text=clean_text,
+                urls=extracted_urls,
+                url_flags=url_flags,
+                source_type=resolved_source,
+            )
+            merged_metadata["role2_connected"] = classification["role2_connected"]
+            if classification.get("backend_used"):
+                merged_metadata["classifier_backend"] = classification["backend_used"]
+        else:
+            # e.g., image/audio uploaded while Role 3 OCR/transcription is not connected yet
+            note_text = " ".join(extraction_notes) if extraction_notes else "No readable text available yet."
+            classification = {
+                "threat_category": config.DEFAULT_CATEGORY,
+                "confidence_score": 0.0,
+                "explanation": note_text,
+                "recommended_response": "",
+                "matched_keywords": [],
+            }
+            merged_metadata["role2_connected"] = False
 
+        # 3b. Cross-signal boost: if Role 2 sees unknown_threat but Role 5 flagged a risky URL
+        if (
+            classification["threat_category"] == config.DEFAULT_CATEGORY
+            and signals["url_risk_level"] in ("medium", "high")
+            and url_flags
+        ):
+            classification["threat_category"] = "phishing"
+            classification["confidence_score"] = max(float(classification["confidence_score"] or 0.0), 0.65)
+            classification["explanation"] = (
+                "Suspicious link indicators were detected by the URL checker: "
+                + "; ".join(url_flags)
+            )
+            merged_metadata["url_signal_override"] = True
 
-def _clean_source_type(value):
-    """Only the allowed source types are accepted."""
-    return value if value in config.SOURCE_TYPES else config.DEFAULT_SOURCE_TYPE
+        # 4. Critical Threat Guardrail (double-check even at low confidence)
+        category = classification["threat_category"]
+        if category in config.CRITICAL_CATEGORIES:
+            explanation = (classification["explanation"] or "").strip()
+            low_exp = explanation.lower()
+            if not explanation or any(bad in low_exp for bad in ("fake", "harmless", "safe to ignore", "prank")):
+                explanation = (
+                    "Potential critical physical threat detected. Never treat a bomb or "
+                    "death threat as fake or harmless based on an AI score. Call 112 immediately."
+                )
+            classification["explanation"] = explanation
+            rec = (classification["recommended_response"] or "").strip()
+            if "112" not in rec:
+                classification["recommended_response"] = (
+                    "Treat as a real emergency. Do not ignore it. Call 112 immediately. " + rec
+                ).strip()
+            merged_metadata["critical_guardrail_applied"] = True
 
+        # 5. Build standardized response (schemas enforces P0 critical-threat guardrail)
+        return schemas.build_response(
+            source_type=resolved_source,
+            original_text=original_text,
+            extracted_text=clean_text,
+            extracted_urls=extracted_urls,
+            metadata=merged_metadata,
+            threat_category=classification["threat_category"],
+            confidence_score=classification["confidence_score"],
+            explanation=classification["explanation"],
+            recommended_response=classification["recommended_response"],
+            matched_keywords=classification["matched_keywords"],
+            url_flags=url_flags,
+            anomaly_flags=anomaly_flags,
+        )
 
-# ---------------------------------------------------------------
-# Main builder
-# ---------------------------------------------------------------
-def build_response(
-    source_type=None,
-    original_text="",
-    extracted_text="",
-    extracted_urls=None,
-    metadata=None,
-    threat_category=None,
-    confidence_score=0.0,
-    explanation="",
-    recommended_response="",
-    matched_keywords=None,
-    url_flags=None,
-    anomaly_flags=None,
-    error=None,
-):
-    """
-    Build the standard response. Any argument may be missing or wrong;
-    the output keys are always the same.
-    """
-    category = _clean_category(threat_category)
-    confidence = _clean_confidence(confidence_score)
-
-    # Severity comes from config rules (bomb/death threats stay P0)
-    severity_code = config.get_severity(category, confidence)
-
-    explanation = _clean_text(explanation).strip()
-    if not explanation:
-        explanation = "No detailed explanation available."
-
-    recommended = _clean_text(recommended_response).strip()
-    if not recommended:
-        recommended = DEFAULT_RECOMMENDATIONS[category]
-
-    return {
-        "incident_id": str(uuid.uuid4()),
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "source_type": _clean_source_type(source_type),
-
-        # Raw evidence: what came in. Never mixed with AI conclusions.
-        "raw_evidence": {
-            "original_text": _clean_text(original_text),
-            "extracted_text": _clean_text(extracted_text),
-            "extracted_urls": _clean_list(extracted_urls),
-            "metadata": _clean_dict(metadata),
-        },
-
-        # AI conclusions: what the system thinks.
-        "classification": {
-            "threat_category": category,
-            "confidence_score": confidence,
-            "severity_code": severity_code,
-            "severity_level": config.get_severity_label(severity_code),
-            "explanation": explanation,
-            "recommended_response": recommended,
-        },
-
-        # Clues that led to the conclusion.
-        "supporting_evidence": {
-            "matched_keywords": _clean_list(matched_keywords),
-            "url_flags": _clean_list(url_flags),
-            "anomaly_flags": _clean_list(anomaly_flags),
-        },
-
-        # Safety rules that apply to every response.
-        "guardrails": {
-            "is_verified_real_world": False,  # always False
-            "critical_alert": category in config.CRITICAL_CATEGORIES,
-            "disclaimers": list(config.DISCLAIMERS),
-        },
-
-        "error": _clean_text(error) if error else None,
-    }
-
-
-def build_error_response(error_message=None, source_type=None,
-                         original_text="", metadata=None):
-    """
-    Same standard shape for failures: category unknown_threat plus an
-    error note. Used when something crashes so the API never returns a 500.
-    """
-    return build_response(
-        source_type=source_type,
-        original_text=original_text,
-        metadata=metadata,
-        threat_category="unknown_threat",
-        confidence_score=0.0,
-        explanation=config.ERROR_PIPELINE_FAILED,
-        error=error_message or config.ERROR_PIPELINE_FAILED,
-    )
-
-
-# ---------------------------------------------------------------
-# Validation (used by tests and as a final safety check)
-# ---------------------------------------------------------------
-REQUIRED_TOP_KEYS = [
-    "incident_id", "timestamp", "source_type", "raw_evidence",
-    "classification", "supporting_evidence", "guardrails", "error",
-]
-REQUIRED_NESTED_KEYS = {
-    "raw_evidence": ["original_text", "extracted_text",
-                     "extracted_urls", "metadata"],
-    "classification": ["threat_category", "confidence_score", "severity_code",
-                       "severity_level", "explanation",
-                       "recommended_response"],
-    "supporting_evidence": ["matched_keywords", "url_flags", "anomaly_flags"],
-    "guardrails": ["is_verified_real_world", "critical_alert", "disclaimers"],
-}
-
-
-def validate_response(response):
-    """
-    Check a response has every required key and obeys the safety rules.
-    Returns (True, []) if fine, otherwise (False, [list of problems]).
-    """
-    problems = []
-
-    if not isinstance(response, dict):
-        return False, ["Response is not a dictionary."]
-
-    for key in REQUIRED_TOP_KEYS:
-        if key not in response:
-            problems.append(f"Missing key: {key}")
-
-    for parent, children in REQUIRED_NESTED_KEYS.items():
-        section = response.get(parent)
-        if not isinstance(section, dict):
-            problems.append(f"{parent} is missing or not an object")
-            continue
-        for child in children:
-            if child not in section:
-                problems.append(f"Missing key: {parent}.{child}")
-
-    guard = response.get("guardrails", {})
-    if isinstance(guard, dict):
-        if guard.get("is_verified_real_world") is not False:
-            problems.append("is_verified_real_world must always be False")
-        if not guard.get("disclaimers"):
-            problems.append("disclaimers must not be empty")
-
-    cls = response.get("classification", {})
-    if isinstance(cls, dict):
-        if cls.get("threat_category") not in config.THREAT_CATEGORIES:
-            problems.append("threat_category is not one of the 10 categories")
-        if (cls.get("threat_category") in config.CRITICAL_CATEGORIES
-                and cls.get("severity_code") != "P0"):
-            problems.append("critical threats must stay P0")
-
-    return (len(problems) == 0), problems
+    except Exception as exc:
+        return schemas.build_error_response(
+            error_message=f"{config.ERROR_PIPELINE_FAILED} ({type(exc).__name__})",
+            source_type=source_type,
+            original_text=text or "",
+            metadata=safe_metadata,
+        )

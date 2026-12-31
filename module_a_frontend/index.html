@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scam &amp; Message Safety Checker</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="app-header">
+      <div>
+        <h1 id="app-title">Scam &amp; Message Safety Checker</h1>
+        <p id="app-subtitle" class="subtitle">Paste a message below to see if it looks safe or risky.</p>
+      </div>
+      <div class="header-controls">
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="theme-toggle-btn"
+          aria-pressed="false"
+          title="Switch between Senior-Friendly mode and Cyber Mode for younger users"
+        >
+          Switch to Cyber Mode
+        </button>
+        <span id="server-status" class="status-pill">Checking server...</span>
+      </div>
+    </header>
+
+    <div id="input-panel-root"></div>
+    <div id="result-card-root"></div>
+    <div id="evidence-drawer-root"></div>
+    <div id="batch-panel-root"></div>
+
+    <p class="footer-note">
+      Need urgent help in India? Call <strong>112</strong> (Police / Emergency) or <strong>1930</strong> (Online Money Fraud &middot; cybercrime.gov.in).
+    </p>
+  </main>
+
+  <script src="sample_presets.js"></script>
+  <script src="api/threatApi.js"></script>
+  <script src="components/InputPanel.js"></script>
+  <script src="components/ResultCard.js"></script>
+  <script src="components/EvidenceDrawer.js"></script>
+  <script src="components/BatchPanel.js"></script>
+  <script>
+    (function () {
+      const themeToggleBtn = document.getElementById("theme-toggle-btn");
+      const appTitle = document.getElementById("app-title");
+      const appSubtitle = document.getElementById("app-subtitle");
+      const statusPill = document.getElementById("server-status");
+      const inputRoot = document.getElementById("input-panel-root");
+      const resultRoot = document.getElementById("result-card-root");
+      const evidenceRoot = document.getElementById("evidence-drawer-root");
+
+      function applyTheme(mode) {
+        const isCyber = mode === "cyber";
+        if (isCyber) {
+          document.documentElement.setAttribute("data-theme", "cyber");
+          themeToggleBtn.textContent = "Switch to Senior Mode";
+          themeToggleBtn.setAttribute("aria-pressed", "true");
+          appTitle.textContent = "THREAT_ANALYZER // SEC-OPS";
+          appSubtitle.textContent = "Real-time payload, phishing, URL & anomaly inspection.";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          themeToggleBtn.textContent = "Switch to Cyber Mode";
+          themeToggleBtn.setAttribute("aria-pressed", "false");
+          appTitle.textContent = "Scam & Message Safety Checker";
+          appSubtitle.textContent = "Paste a message below to see if it looks safe or risky.";
+        }
+        try {
+          localStorage.setItem("threat_analyzer_theme", isCyber ? "cyber" : "senior");
+        } catch (_e) {}
+      }
+
+      let savedTheme = "senior";
+      try {
+        savedTheme = localStorage.getItem("threat_analyzer_theme") || "senior";
+      } catch (_e) {}
+      applyTheme(savedTheme);
+
+      themeToggleBtn.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme") === "cyber" ? "cyber" : "senior";
+        applyTheme(current === "cyber" ? "senior" : "cyber");
+      });
+
+      function updateHealthBadge() {
+        window.ThreatApi.checkHealth().then(function (res) {
+          if (res.ok) {
+            statusPill.textContent = "Checker Ready";
+            statusPill.className = "status-pill status-ok";
+          } else {
+            statusPill.textContent = "Checker Offline";
+            statusPill.className = "status-pill status-err";
+          }
+        });
+      }
+
+      updateHealthBadge();
+      ResultCard.renderEmpty(resultRoot);
+      EvidenceDrawer.renderEmpty(evidenceRoot);
+      BatchPanel.render(document.getElementById("batch-panel-root"));
+
+      InputPanel.render(inputRoot, {
+        presets: window.SAMPLE_PRESETS,
+        onSubmit: async function (payload) {
+          if (!payload.text && !payload.url && !payload.file) {
+            ResultCard.renderMessage(
+              resultRoot,
+              "Please paste a message, type a link, or tap one of the example buttons in Step 1."
+            );
+            EvidenceDrawer.renderEmpty(evidenceRoot);
+            return;
+          }
+
+          resultRoot.innerHTML =
+            '<section class="card step-card" aria-live="polite">' +
+              '<h2>Checking your message...</h2>' +
+              '<p class="big-text">Please wait a moment while we check this for warning signs.</p>' +
+            '</section>';
+          EvidenceDrawer.renderEmpty(evidenceRoot);
+          resultRoot.scrollIntoView({ behavior: "smooth", block: "start" });
+
+          try {
+            const report = await window.ThreatApi.analyzeInput(payload);
+            ResultCard.render(resultRoot, report);
+            EvidenceDrawer.render(evidenceRoot, report);
+            statusPill.textContent = "Checker Ready";
+            statusPill.className = "status-pill status-ok";
+          } catch (err) {
+            ResultCard.renderMessage(
+              resultRoot,
+              (err && err.message) ? err.message : "Something went wrong. Please try again."
+            );
+            statusPill.textContent = "Checker Offline";
+            statusPill.className = "status-pill status-err";
+          }
+        },
+        onClear: function () {
+          ResultCard.renderEmpty(resultRoot);
+          EvidenceDrawer.renderEmpty(evidenceRoot);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

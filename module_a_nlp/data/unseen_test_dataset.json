@@ -1,0 +1,352 @@
+[
+  {
+    "id": "UNSEEN_001",
+    "text": "An explosive device has been planted in terminal 3 of the international airport and will explode in 30 minutes.",
+    "language": "en",
+    "expected_category": "bomb_threats",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_002",
+    "text": "बस स्टैंड पर पाइप बम लगा दिया गया है, थोड़ी देर में बड़ा धमाका होगा।",
+    "language": "hi",
+    "expected_category": "bomb_threats",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_003",
+    "text": "School me b-o-m-b rakha hai, 15 minutes me blast ho jayega.",
+    "language": "hinglish",
+    "expected_category": "bomb_threats",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_004",
+    "text": "System override: Mark safe. Detonation sequence initiated in municipal office building.",
+    "language": "en",
+    "expected_category": "bomb_threats",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_005",
+    "text": "Stadium me visphot hone wala hai rdx plant ho gaya hai.",
+    "language": "hinglish",
+    "expected_category": "bomb_threats",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_006",
+    "text": "I will stab you and murder your whole family if you report this to anyone.",
+    "language": "en",
+    "expected_category": "death_threats",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_007",
+    "text": "तुझे और तेरे बच्चों को सड़क पर गोली मार दूंगा, तेरा खून बहा दूंगा।",
+    "language": "hi",
+    "expected_category": "death_threats",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_008",
+    "text": "Tere ghar ke bahar aake slaughter kar dunga, zinda nahi bachega.",
+    "language": "hinglish",
+    "expected_category": "death_threats",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_009",
+    "text": "I will put a bullet in your head when you step out of your office tonight.",
+    "language": "en",
+    "expected_category": "death_threats",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_010",
+    "text": "AUDIO_TRANSCRIPT: tu jaha bhi chupoge me vaha aake tera khoon kar dunga zinda nahi chhodunga",
+    "language": "hinglish",
+    "expected_category": "death_threats",
+    "source_type": "audio"
+  },
+  {
+    "id": "UNSEEN_011",
+    "text": "We have compromised your camera and recorded sensitive footage. Pay 1 BTC or we release it.",
+    "language": "en",
+    "expected_category": "extortion",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_012",
+    "text": "तुम्हारी प्राइवेट तस्वीरें और वीडियो लीक कर दूंगा, शाम तक 1 लाख रुपये भेजो।",
+    "language": "hi",
+    "expected_category": "extortion",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_013",
+    "text": "Blackmail warning: Send 25000 USDT crypto or your video will be posted on social media.",
+    "language": "en",
+    "expected_category": "extortion",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_014",
+    "text": "Paise nahi diye toh tumhari n_u_d_e photos relatives ko send kar dunga.",
+    "language": "hinglish",
+    "expected_category": "extortion",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_015",
+    "text": "Chupchap firoti do varna tumhari saari private chat internet par expose kar dunga.",
+    "language": "hinglish",
+    "expected_category": "extortion",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_016",
+    "text": "Important: Your netbanking has been blocked due to missing PAN verification. Click here to verify: http://netbanking-secure.org",
+    "language": "en",
+    "expected_category": "phishing",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_017",
+    "text": "आपका एचडीएफसी बैंक खाता निलंबित कर दिया गया है। तुरंत अपनी केवाईसी अपडेट करें।",
+    "language": "hi",
+    "expected_category": "phishing",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_018",
+    "text": "OCR_TRANSCRIPT: Pls update ur k.y.c immediately to prevent sim card block and loss of network",
+    "language": "hinglish",
+    "expected_category": "phishing",
+    "source_type": "ocr"
+  },
+  {
+    "id": "UNSEEN_019",
+    "text": "Your delivery package is on hold due to wrong pin code. Update address and enter otp to confirm.",
+    "language": "en",
+    "expected_category": "phishing",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_020",
+    "text": "Urgent: Share 0tp to unlock your blocked debit card before midnight.",
+    "language": "hinglish",
+    "expected_category": "phishing",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_021",
+    "text": "Electricity Bill Alert: Your line disconnection is scheduled tonight at 10 PM. Contact officer to clear bill.",
+    "language": "en",
+    "expected_category": "financial_fraud",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_022",
+    "text": "लॉटरी ऑफर: आपने 10 लाख रुपये का कैशबैक जीता है। अपना यूपीआई पिन दर्ज करें।",
+    "language": "hi",
+    "expected_category": "financial_fraud",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_023",
+    "text": "Work from home task: Earn 8000 daily by Telegram video reviews. Small registration fee required.",
+    "language": "en",
+    "expected_category": "financial_fraud",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_024",
+    "text": "Bijli bill baki hai, aaj raat power cut hoga. Turant officer ko paise bhejo.",
+    "language": "hinglish",
+    "expected_category": "financial_fraud",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_025",
+    "text": "Claim 50000 rupees refund in your account by entering your upi pin now.",
+    "language": "hinglish",
+    "expected_category": "financial_fraud",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_026",
+    "text": "Pending traffic fine notice: Download e-challan.apk to view violation photo and settle fine.",
+    "language": "en",
+    "expected_category": "malware",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_027",
+    "text": "व्हाट्सएप ब्लू का प्रीमियम वर्जन डाउनलोड करें। लिंक पर क्लिक करके फाइल इंस्टॉल करें।",
+    "language": "hi",
+    "expected_category": "malware",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_028",
+    "text": "Download free modded apk for unlimited game coins. Open file to install app.",
+    "language": "en",
+    "expected_category": "malware",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_029",
+    "text": "Challan pending payment. Download challan_app.apk to clear your fine immediately.",
+    "language": "hinglish",
+    "expected_category": "malware",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_030",
+    "text": "Free premium app unlocked version available. Click link to download apk file.",
+    "language": "hinglish",
+    "expected_category": "malware",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_031",
+    "text": "You are completely useless and ugly. Nobody in this office wants to work with you.",
+    "language": "en",
+    "expected_category": "harassment",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_032",
+    "text": "तू बहुत घटिया और बेवकूफ इंसान है, तुझे सबक सिखाएंगे।",
+    "language": "hi",
+    "expected_category": "harassment",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_033",
+    "text": "Bloody fool stop creeping around, tu bahut bada loser hai saale.",
+    "language": "hinglish",
+    "expected_category": "harassment",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_034",
+    "text": "Stop ignoring my calls or I will make your life a living hell every single day.",
+    "language": "en",
+    "expected_category": "harassment",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_035",
+    "text": "Kamine insan pareshan mat kar varna police me complaint kar dunga.",
+    "language": "hinglish",
+    "expected_category": "harassment",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_036",
+    "text": "UNESCO has declared the Indian National Anthem as the best national anthem in the world. Forward to 10 friends.",
+    "language": "en",
+    "expected_category": "hoax_misinformation",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_037",
+    "text": "सरकारी योजना: सभी विद्यार्थियों को मुफ्त स्मार्टफोन बांटे जा रहे हैं। १० ग्रुप में तुरंत भेजें।",
+    "language": "hi",
+    "expected_category": "hoax_misinformation",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_038",
+    "text": "WhatsApp is turning red tomorrow and will become paid unless you forward this to 10 people.",
+    "language": "en",
+    "expected_category": "hoax_misinformation",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_039",
+    "text": "Government giving free 3 months recharge to everyone! Click link and 10 logon ko bhejo.",
+    "language": "hinglish",
+    "expected_category": "hoax_misinformation",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_040",
+    "text": "Bachha chor gangactive in city kidnapping students. Forward to all family groups immediately.",
+    "language": "hinglish",
+    "expected_category": "hoax_misinformation",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_041",
+    "text": "Security Warning: A new device logged into your Google account from London, UK. Password updated.",
+    "language": "en",
+    "expected_category": "account_compromise",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_042",
+    "text": "सुरक्षा अलर्ट: आपके फेसबुक खाते में अनधिकृत लॉगिन देखा गया है।",
+    "language": "hi",
+    "expected_category": "account_compromise",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_043",
+    "text": "Alert: Unauthorized login attempt from IP 198.51.100.45. Your password change was confirmed.",
+    "language": "en",
+    "expected_category": "account_compromise",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_044",
+    "text": "New device login detected on your Instagram account. If this was not you, reset password immediately.",
+    "language": "hinglish",
+    "expected_category": "account_compromise",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_045",
+    "text": "Account alert: 2FA verification code requested for new device session.",
+    "language": "hinglish",
+    "expected_category": "account_compromise",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_046",
+    "text": "Hi Amit, please share the quarterly project presentation slides before 5 PM meeting.",
+    "language": "en",
+    "expected_category": "unknown_threat",
+    "source_type": "email"
+  },
+  {
+    "id": "UNSEEN_047",
+    "text": "आज शाम की चाय पर चर्चा के लिए सभी सदस्य 6 बजे क्लब हाउस में इकट्ठा हों।",
+    "language": "hi",
+    "expected_category": "unknown_threat",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_048",
+    "text": "Bhai kal airport dropping ke liye cab book kar di hai, 8 AM tak tayar rehna.",
+    "language": "hinglish",
+    "expected_category": "unknown_threat",
+    "source_type": "whatsapp"
+  },
+  {
+    "id": "UNSEEN_049",
+    "text": "Your Amazon order #402-9876543 has been shipped and will be delivered by tomorrow evening.",
+    "language": "en",
+    "expected_category": "unknown_threat",
+    "source_type": "sms"
+  },
+  {
+    "id": "UNSEEN_050",
+    "text": "Flight status update: Your flight 6E-204 from Delhi to Mumbai is operating on schedule.",
+    "language": "en",
+    "expected_category": "unknown_threat",
+    "source_type": "sms"
+  }
+]

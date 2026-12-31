@@ -16,7 +16,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 HOST = "127.0.0.1"
 PORT = 5000
-DEBUG = True  # set to False before the final demo
+DEBUG = False  # frozen for final demo
 
 # Max number of messages accepted by POST /analyze/batch
 MAX_BATCH_ITEMS = 50

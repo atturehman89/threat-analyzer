@@ -1,0 +1,13 @@
+# Core Dependencies
+regex>=2023.0.0
+python-dotenv>=1.0.0
+
+# Multilingual Transformer NLP Inference (Optional / Automatic Fallback to Rule-Based if absent)
+torch>=2.0.0
+transformers>=4.30.0
+
+# Evaluation & Metrics
+scikit-learn>=1.2.0
+
+# Testing
+pytest>=7.0.0
