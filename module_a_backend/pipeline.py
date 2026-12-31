@@ -22,45 +22,69 @@ def run_analysis_pipeline(text="", file=None, source_type=None, metadata=None):
     safe_metadata = dict(metadata) if isinstance(metadata, dict) else {}
 
     try:
-        # 1. Extract content & metadata (Role 3 plug-in point)
-        extracted = extractor_service.extract_content(
-            text=text,
-            file=file,
-            source_type=source_type,
-            metadata=safe_metadata,
-        )
-        resolved_source = extracted["source_type"]
-        original_text = extracted["original_text"]
-        clean_text = extracted["extracted_text"]
-        merged_metadata = extracted["metadata"]
-        extraction_notes = extracted.get("extraction_notes", [])
-        if extraction_notes:
-            merged_metadata["extraction_notes"] = extraction_notes
+        step_warnings = []
 
-        # 2. Check URLs & repeated/burst patterns (Role 5)
-        sender_id = merged_metadata.get("sender_id")
-        signals = url_anomaly_service.check_urls_and_anomalies(
-            clean_text, sender_id=sender_id
-        )
-        extracted_urls = signals["extracted_urls"]
-        url_flags = signals["url_flags"]
-        anomaly_flags = signals["anomaly_flags"]
-        merged_metadata["url_risk_level"] = signals["url_risk_level"]
-        merged_metadata["role5_connected"] = signals["role5_connected"]
-
-        # 3. Classify threat & generate explanation (Role 2)
-        if clean_text:
-            classification = classifier_service.classify_threat(
-                clean_text=clean_text,
-                urls=extracted_urls,
-                url_flags=url_flags,
-                source_type=resolved_source,
+        # 1. Extract content & metadata (Role 3) -- isolated fallback
+        try:
+            extracted = extractor_service.extract_content(
+                text=text,
+                file=file,
+                source_type=source_type,
+                metadata=safe_metadata,
             )
-            merged_metadata["role2_connected"] = classification["role2_connected"]
-            if classification.get("backend_used"):
-                merged_metadata["classifier_backend"] = classification["backend_used"]
+            resolved_source = extracted["source_type"]
+            original_text = extracted["original_text"]
+            clean_text = extracted["extracted_text"]
+            merged_metadata = extracted["metadata"]
+            extraction_notes = extracted.get("extraction_notes", [])
+            if extraction_notes:
+                merged_metadata["extraction_notes"] = extraction_notes
+        except Exception as exc:
+            resolved_source = source_type or "unknown"
+            original_text = (text or "").strip()
+            clean_text = original_text
+            merged_metadata = dict(safe_metadata)
+            extraction_notes = []
+            step_warnings.append(f"extractor_fallback ({type(exc).__name__})")
+
+        # 2. Check URLs & repeated/burst patterns (Role 5) -- isolated fallback
+        try:
+            sender_id = merged_metadata.get("sender_id")
+            signals = url_anomaly_service.check_urls_and_anomalies(
+                clean_text, sender_id=sender_id
+            )
+            extracted_urls = signals["extracted_urls"]
+            url_flags = signals["url_flags"]
+            anomaly_flags = signals["anomaly_flags"]
+            merged_metadata["url_risk_level"] = signals["url_risk_level"]
+            merged_metadata["role5_connected"] = signals["role5_connected"]
+        except Exception as exc:
+            signals = {"url_risk_level": "none"}
+            extracted_urls = []
+            url_flags = []
+            anomaly_flags = []
+            merged_metadata["url_risk_level"] = "none"
+            merged_metadata["role5_connected"] = False
+            step_warnings.append(f"url_signal_fallback ({type(exc).__name__})")
+
+        # 3. Classify threat & generate explanation (Role 2) -- isolated fallback
+        if clean_text:
+            try:
+                classification = classifier_service.classify_threat(
+                    clean_text=clean_text,
+                    urls=extracted_urls,
+                    url_flags=url_flags,
+                    source_type=resolved_source,
+                )
+                merged_metadata["role2_connected"] = classification["role2_connected"]
+                if classification.get("backend_used"):
+                    merged_metadata["classifier_backend"] = classification["backend_used"]
+            except Exception as exc:
+                classification = classifier_service._fallback_keyword_classify(clean_text)
+                merged_metadata["role2_connected"] = False
+                merged_metadata["classifier_backend"] = "pipeline_keyword_fallback"
+                step_warnings.append(f"classifier_fallback ({type(exc).__name__})")
         else:
-            # e.g., image/audio uploaded while Role 3 OCR/transcription is not connected yet
             note_text = " ".join(extraction_notes) if extraction_notes else "No readable text available yet."
             classification = {
                 "threat_category": config.DEFAULT_CATEGORY,
@@ -70,6 +94,9 @@ def run_analysis_pipeline(text="", file=None, source_type=None, metadata=None):
                 "matched_keywords": [],
             }
             merged_metadata["role2_connected"] = False
+
+        if step_warnings:
+            merged_metadata["step_warnings"] = step_warnings
 
         # 3b. Cross-signal boost: if Role 2 sees unknown_threat but Role 5 flagged a risky URL
         if (

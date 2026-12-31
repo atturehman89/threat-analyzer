@@ -212,6 +212,22 @@ class TestBatchAndGuardrails(unittest.TestCase):
         avg_ms = ((time.perf_counter() - start) / len(cases)) * 1000
         self.assertLess(avg_ms, 200.0, f"Average latency too high: {avg_ms:.2f} ms")
 
+    def test_per_step_fallback_when_one_service_fails(self):
+        with patch(
+            "services.url_anomaly_service.check_urls_and_anomalies",
+            side_effect=RuntimeError("Simulated URL checker timeout"),
+        ):
+            out = pipeline.run_analysis_pipeline(
+                text="There is a bomb planted in the building.",
+                source_type="sms",
+            )
+        ok, probs = schemas.validate_response(out)
+        self.assertTrue(ok, probs)
+        self.assertEqual(out["classification"]["threat_category"], "bomb_threats")
+        self.assertEqual(out["classification"]["severity_code"], "P0")
+        self.assertFalse(out["raw_evidence"]["metadata"]["role5_connected"])
+        self.assertTrue(any("url_signal_fallback" in w for w in out["raw_evidence"]["metadata"]["step_warnings"]))
+
 
 if __name__ == "__main__":
     unittest.main()
